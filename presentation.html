@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Federated Learning via MPI — Presentation</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#0a0f1e;color:#fff;overflow:hidden}
+
+/* Slide container */
+.slides{width:100vw;height:100vh;position:relative}
+.slide{position:absolute;inset:0;display:none;flex-direction:column;padding:52px 64px}
+.slide.active{display:flex}
+
+/* Navigation */
+.nav{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;gap:16px;z-index:100;
+  background:rgba(255,255,255,0.08);backdrop-filter:blur(12px);
+  border:1px solid rgba(255,255,255,0.12);border-radius:40px;padding:10px 24px}
+.nav button{background:none;border:none;color:rgba(255,255,255,0.7);
+  font-size:18px;cursor:pointer;padding:4px 8px;border-radius:8px;transition:all 0.2s}
+.nav button:hover{color:#fff;background:rgba(255,255,255,0.1)}
+#slide-counter{font-size:13px;color:rgba(255,255,255,0.5);min-width:50px;text-align:center}
+.dots{display:flex;gap:6px}
+.dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,0.25);
+  cursor:pointer;transition:all 0.2s}
+.dot.active{background:#4f9cf9;transform:scale(1.3)}
+
+/* Slide number */
+.slide-num{position:fixed;top:20px;right:28px;font-size:12px;
+  color:rgba(255,255,255,0.3);z-index:100}
+
+/* Common */
+.tag{display:inline-block;padding:4px 14px;border-radius:20px;font-size:12px;font-weight:700;
+  letter-spacing:0.5px;text-transform:uppercase}
+.tag-blue{background:rgba(79,156,249,0.2);color:#4f9cf9;border:1px solid rgba(79,156,249,0.3)}
+.tag-green{background:rgba(52,211,153,0.2);color:#34d399;border:1px solid rgba(52,211,153,0.3)}
+.tag-purple{background:rgba(167,139,250,0.2);color:#a78bfa;border:1px solid rgba(167,139,250,0.3)}
+.tag-orange{background:rgba(251,146,60,0.2);color:#fb923c;border:1px solid rgba(251,146,60,0.3)}
+
+h1{font-size:48px;font-weight:800;line-height:1.1;letter-spacing:-1px}
+h2{font-size:34px;font-weight:700;letter-spacing:-0.5px;margin-bottom:8px}
+h3{font-size:20px;font-weight:700;margin-bottom:6px}
+p{font-size:15px;line-height:1.7;color:rgba(255,255,255,0.75)}
+
+.divider{width:60px;height:4px;border-radius:4px;margin:16px 0}
+
+/* Slide 1 — Title */
+#s1{background:linear-gradient(135deg,#0a0f1e 0%,#0d1b3e 50%,#0a1628 100%);
+  justify-content:center;align-items:flex-start;position:relative;overflow:hidden}
+#s1::before{content:'';position:absolute;top:-100px;right:-100px;
+  width:500px;height:500px;border-radius:50%;
+  background:radial-gradient(circle,rgba(79,156,249,0.12) 0%,transparent 70%)}
+#s1::after{content:'';position:absolute;bottom:-80px;left:200px;
+  width:300px;height:300px;border-radius:50%;
+  background:radial-gradient(circle,rgba(167,139,250,0.08) 0%,transparent 70%)}
+.s1-tags{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:28px}
+.s1-meta{margin-top:40px;display:flex;gap:40px}
+.s1-meta-item{display:flex;flex-direction:column;gap:4px}
+.s1-meta-val{font-size:28px;font-weight:800;color:#4f9cf9}
+.s1-meta-label{font-size:12px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:1px}
+
+/* Slide 2 — Problem */
+#s2{background:linear-gradient(135deg,#0d1117 0%,#161b22 100%)}
+.problem-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:28px;flex:1}
+.problem-card{border-radius:16px;padding:24px;border:1px solid}
+.prob-bad{background:rgba(239,68,68,0.06);border-color:rgba(239,68,68,0.2)}
+.prob-good{background:rgba(52,211,153,0.06);border-color:rgba(52,211,153,0.2)}
+.prob-icon{font-size:36px;margin-bottom:14px}
+.prob-title{font-size:18px;font-weight:700;margin-bottom:10px}
+.prob-bad .prob-title{color:#f87171}
+.prob-good .prob-title{color:#34d399}
+.prob-list{list-style:none;display:flex;flex-direction:column;gap:8px}
+.prob-list li{font-size:14px;color:rgba(255,255,255,0.7);padding-left:20px;position:relative}
+.prob-list li::before{content:'•';position:absolute;left:0}
+.prob-bad .prob-list li::before{color:#f87171}
+.prob-good .prob-list li::before{color:#34d399}
+
+/* Slide 3 — What is FL */
+#s3{background:linear-gradient(135deg,#0d1117 0%,#161b22 100%)}
+.fl-flow{display:flex;align-items:center;justify-content:center;gap:0;margin-top:32px;flex-wrap:wrap}
+.fl-node{text-align:center;padding:20px 16px}
+.fl-circle{width:80px;height:80px;border-radius:50%;margin:0 auto 12px;
+  display:flex;align-items:center;justify-content:center;font-size:30px;border:2px solid}
+.fl-server{background:rgba(79,156,249,0.1);border-color:#4f9cf9}
+.fl-client{background:rgba(52,211,153,0.1);border-color:#34d399}
+.fl-arrow{font-size:24px;color:rgba(255,255,255,0.3);padding:0 4px;margin-bottom:12px;align-self:center}
+.fl-label{font-size:13px;font-weight:700;color:#fff}
+.fl-sub{font-size:11px;color:rgba(255,255,255,0.4);margin-top:4px}
+.fl-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:28px}
+.fl-step{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);
+  border-radius:12px;padding:16px;text-align:center}
+.fl-step-num{width:28px;height:28px;border-radius:50%;background:#4f9cf9;
+  color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;
+  justify-content:center;margin:0 auto 10px}
+.fl-step p{font-size:12px;color:rgba(255,255,255,0.65)}
+
+/* Slide 4 — Architecture */
+#s4{background:linear-gradient(135deg,#0d1117 0%,#161b22 100%)}
+.arch-container{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:24px;flex:1}
+.arch-diagram{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);
+  border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:16px}
+.arch-server-box{background:rgba(79,156,249,0.1);border:1px solid rgba(79,156,249,0.3);
+  border-radius:12px;padding:16px;text-align:center}
+.arch-server-box h4{color:#4f9cf9;font-size:16px;margin-bottom:4px}
+.arch-server-box p{font-size:12px;color:rgba(255,255,255,0.5)}
+.arch-arrows{display:flex;justify-content:space-around;font-size:20px;
+  color:rgba(255,255,255,0.3)}
+.arch-clients{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.arch-client-box{background:rgba(52,211,153,0.08);border:1px solid rgba(52,211,153,0.2);
+  border-radius:10px;padding:12px;text-align:center}
+.arch-client-box h4{color:#34d399;font-size:13px;margin-bottom:3px}
+.arch-client-box p{font-size:11px;color:rgba(255,255,255,0.4)}
+.arch-specs{display:flex;flex-direction:column;gap:14px}
+.spec-item{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);
+  border-radius:12px;padding:16px}
+.spec-item h4{font-size:14px;color:#a78bfa;margin-bottom:6px}
+.spec-item p{font-size:13px;color:rgba(255,255,255,0.6)}
+
+/* Slide 5 — Dataset */
+#s5{background:linear-gradient(135deg,#0d1117 0%,#161b22 100%)}
+.dataset-grid{display:grid;grid-template-columns:1fr 2fr;gap:28px;margin-top:24px;flex:1}
+.dataset-info{display:flex;flex-direction:column;gap:14px}
+.dataset-stat{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);
+  border-radius:12px;padding:16px}
+.dataset-stat-val{font-size:26px;font-weight:800;color:#fb923c}
+.dataset-stat-label{font-size:12px;color:rgba(255,255,255,0.5);margin-top:3px}
+.dataset-img-box{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);
+  border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.dataset-img-box img{width:100%;height:100%;object-fit:contain;padding:16px}
+
+/* Slide 6 — Model */
+#s6{background:linear-gradient(135deg,#0d1117 0%,#161b22 100%)}
+.model-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:24px;flex:1}
+.model-layers{display:flex;flex-direction:column;gap:8px}
+.layer{border-radius:10px;padding:12px 18px;display:flex;align-items:center;gap:14px;
+  border:1px solid}
+.layer-input{background:rgba(79,156,249,0.08);border-color:rgba(79,156,249,0.25)}
+.layer-conv{background:rgba(167,139,250,0.08);border-color:rgba(167,139,250,0.25)}
+.layer-pool{background:rgba(251,146,60,0.08);border-color:rgba(251,146,60,0.25)}
+.layer-fc{background:rgba(52,211,153,0.08);border-color:rgba(52,211,153,0.25)}
+.layer-out{background:rgba(239,68,68,0.08);border-color:rgba(239,68,68,0.25)}
+.layer-icon{font-size:20px}
+.layer-info h4{font-size:13px;font-weight:700}
+.layer-info p{font-size:11px;color:rgba(255,255,255,0.5);margin-top:2px}
+.model-why{display:flex;flex-direction:column;gap:14px}
+.why-item{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);
+  border-radius:12px;padding:16px}
+.why-item h4{font-size:14px;font-weight:700;margin-bottom:5px}
+.why-item p{font-size:12px;color:rgba(255,255,255,0.6)}
+
+/* Slide 7 — MPI */
+#s7{background:linear-gradient(135deg,#0d1117 0%,#161b22 100%)}
+.mpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:24px;flex:1}
+.mpi-calls{display:flex;flex-direction:column;gap:10px}
+.mpi-call{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);
+  border-radius:12px;padding:14px 18px;display:flex;align-items:flex-start;gap:14px}
+.mpi-call-code{background:rgba(79,156,249,0.15);color:#4f9cf9;
+  font-family:monospace;font-size:13px;font-weight:700;padding:4px 10px;
+  border-radius:6px;white-space:nowrap;flex-shrink:0}
+.mpi-call-desc h4{font-size:13px;font-weight:700;margin-bottom:3px}
+.mpi-call-desc p{font-size:11px;color:rgba(255,255,255,0.5)}
+.mpi-why{display:flex;flex-direction:column;gap:12px}
+.mpi-why-item{display:flex;gap:14px;align-items:flex-start}
+.mpi-why-icon{font-size:22px;flex-shrink:0;margin-top:2px}
+.mpi-why-text h4{font-size:14px;font-weight:700;margin-bottom:3px}
+.mpi-why-text p{font-size:12px;color:rgba(255,255,255,0.6)}
+
+/* Slide 8 — Results */
+#s8{background:linear-gradient(135deg,#0d1117 0%,#161b22 100%)}
+.results-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px;flex:1}
+.result-img-card{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);
+  border-radius:14px;overflow:hidden}
+.result-img-card h4{padding:12px 16px 8px;font-size:13px;font-weight:700;
+  border-bottom:1px solid rgba(255,255,255,0.06)}
+.result-img-card img{width:100%;display:block}
+
+/* Slide 9 — More Results */
+#s9{background:linear-gradient(135deg,#0d1117 0%,#161b22 100%)}
+.results3-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:20px}
+.kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:16px}
+.kpi-box{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);
+  border-radius:12px;padding:16px;text-align:center}
+.kpi-val{font-size:24px;font-weight:800;color:#4f9cf9}
+.kpi-lbl{font-size:11px;color:rgba(255,255,255,0.4);margin-top:4px;text-transform:uppercase}
+
+/* Slide 10 — Conclusion */
+#s10{background:linear-gradient(135deg,#0a0f1e 0%,#0d1b3e 50%,#0a1628 100%);
+  justify-content:center;position:relative;overflow:hidden}
+#s10::before{content:'';position:absolute;top:-100px;left:-100px;
+  width:400px;height:400px;border-radius:50%;
+  background:radial-gradient(circle,rgba(52,211,153,0.08) 0%,transparent 70%)}
+.conclusion-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:32px}
+.conclusion-card{border-radius:16px;padding:24px;border:1px solid}
+.conclusion-card h3{font-size:16px;font-weight:700;margin-bottom:14px}
+.conclusion-list{list-style:none;display:flex;flex-direction:column;gap:10px}
+.conclusion-list li{font-size:14px;color:rgba(255,255,255,0.75);
+  padding-left:22px;position:relative}
+.conclusion-list li::before{content:'✓';position:absolute;left:0;
+  font-weight:800;color:#34d399}
+.c-green{background:rgba(52,211,153,0.06);border-color:rgba(52,211,153,0.2)}
+.c-blue{background:rgba(79,156,249,0.06);border-color:rgba(79,156,249,0.2)}
+.c-blue .conclusion-list li::before{color:#4f9cf9}
+.thankyou{margin-top:32px;text-align:center}
+.thankyou h2{font-size:38px;font-weight:800;
+  background:linear-gradient(135deg,#4f9cf9,#a78bfa);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.thankyou p{font-size:15px;color:rgba(255,255,255,0.4);margin-top:8px}
+</style>
+</head>
+<body>
+
+<div class="slides">
+
+<!-- ══ SLIDE 1: TITLE ══════════════════════════════════════════════ -->
+<div class="slide active" id="s1">
+  <div class="s1-tags">
+    <span class="tag tag-blue">PDC Lab Project</span>
+    <span class="tag tag-purple">Parallel Distributed Computing</span>
+  </div>
+  <h1>Federated Learning<br/>via MPI</h1>
+  <div class="divider" style="background:linear-gradient(90deg,#4f9cf9,#a78bfa)"></div>
+  <p style="max-width:600px;font-size:17px;margin-top:8px">
+    Distributed CNN training on graphical MNIST data using Microsoft MPI —
+    with Weighted FedAvg aggregation and Differential Privacy.
+  </p>
+  <div class="s1-meta">
+    <div class="s1-meta-item">
+      <span class="s1-meta-val">4</span>
+      <span class="s1-meta-label">Client Nodes</span>
+    </div>
+    <div class="s1-meta-item">
+      <span class="s1-meta-val">1</span>
+      <span class="s1-meta-label">Server Node</span>
+    </div>
+    <div class="s1-meta-item">
+      <span class="s1-meta-val">CNN</span>
+      <span class="s1-meta-label">Model</span>
+    </div>
+    <div class="s1-meta-item">
+      <span class="s1-meta-val">MNIST</span>
+      <span class="s1-meta-label">Dataset</span>
+    </div>
+    <div class="s1-meta-item">
+      <span class="s1-meta-val">FedAvg</span>
+      <span class="s1-meta-label">Algorithm</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 2: PROBLEM ════════════════════════════════════════════ -->
+<div class="slide" id="s2">
+  <span class="tag tag-orange" style="margin-bottom:16px">Problem Statement</span>
+  <h2>Why Federated Learning?</h2>
+  <p>Traditional ML requires centralizing all data — which is a privacy violation in real world.</p>
+  <div class="problem-grid">
+    <div class="problem-card prob-bad">
+      <div class="prob-icon">🏭</div>
+      <div class="prob-title">Traditional ML ❌</div>
+      <ul class="prob-list">
+        <li>All data sent to central server</li>
+        <li>Patient data leaves hospital</li>
+        <li>Bank records exposed to third party</li>
+        <li>Massive privacy violation</li>
+        <li>Single point of failure</li>
+        <li>Not scalable across organizations</li>
+      </ul>
+    </div>
+    <div class="problem-card prob-good">
+      <div class="prob-icon">🔒</div>
+      <div class="prob-title">Federated Learning ✅</div>
+      <ul class="prob-list">
+        <li>Data NEVER leaves local machine</li>
+        <li>Only model weights are shared</li>
+        <li>Each node trains on private data</li>
+        <li>Full privacy preserved</li>
+        <li>Distributed — no single failure</li>
+        <li>Used by Google, Apple, hospitals</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 3: WHAT IS FL ═════════════════════════════════════════ -->
+<div class="slide" id="s3">
+  <span class="tag tag-blue" style="margin-bottom:16px">Concept</span>
+  <h2>How Federated Learning Works</h2>
+  <p>Multiple clients train locally — only model weights travel over the network, never raw data.</p>
+  <div class="fl-flow" style="margin-top:24px">
+    <div class="fl-node">
+      <div class="fl-circle fl-client">👤</div>
+      <div class="fl-label">Client 1</div>
+      <div class="fl-sub">Local Data<br/>Local Train</div>
+    </div>
+    <div class="fl-arrow">⇄</div>
+    <div class="fl-node">
+      <div class="fl-circle fl-client">👤</div>
+      <div class="fl-label">Client 2</div>
+      <div class="fl-sub">Local Data<br/>Local Train</div>
+    </div>
+    <div class="fl-arrow">⇄</div>
+    <div class="fl-node">
+      <div class="fl-circle fl-server">🏛️</div>
+      <div class="fl-label">Server</div>
+      <div class="fl-sub">FedAvg<br/>Global Model</div>
+    </div>
+    <div class="fl-arrow">⇄</div>
+    <div class="fl-node">
+      <div class="fl-circle fl-client">👤</div>
+      <div class="fl-label">Client 3</div>
+      <div class="fl-sub">Local Data<br/>Local Train</div>
+    </div>
+    <div class="fl-arrow">⇄</div>
+    <div class="fl-node">
+      <div class="fl-circle fl-client">👤</div>
+      <div class="fl-label">Client 4</div>
+      <div class="fl-sub">Local Data<br/>Local Train</div>
+    </div>
+  </div>
+  <div class="fl-steps">
+    <div class="fl-step">
+      <div class="fl-step-num">1</div>
+      <p>Server broadcasts global model weights to all clients</p>
+    </div>
+    <div class="fl-step">
+      <div class="fl-step-num">2</div>
+      <p>Each client trains CNN on its local Non-IID MNIST shard</p>
+    </div>
+    <div class="fl-step">
+      <div class="fl-step-num">3</div>
+      <p>Clients add DP noise and send updated weights to server</p>
+    </div>
+    <div class="fl-step">
+      <div class="fl-step-num">4</div>
+      <p>Server applies Weighted FedAvg → new global model</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 4: ARCHITECTURE ══════════════════════════════════════ -->
+<div class="slide" id="s4">
+  <span class="tag tag-purple" style="margin-bottom:16px">System Architecture</span>
+  <h2>MPI Process Topology</h2>
+  <p>5 MPI processes — 1 Server (Rank 0) + 4 Clients (Rank 1–4) on same or different machines.</p>
+  <div class="arch-container">
+    <div class="arch-diagram">
+      <div class="arch-server-box">
+        <h4>🏛️ Server — MPI Rank 0</h4>
+        <p>FedAvg Aggregation • Global Model Evaluation • Weight Broadcast</p>
+      </div>
+      <div class="arch-arrows">
+        <span>↑↓</span><span>↑↓</span><span>↑↓</span><span>↑↓</span>
+      </div>
+      <div class="arch-clients">
+        <div class="arch-client-box">
+          <h4>👤 Client 1</h4>
+          <p>Rank 1 · 15K samples</p>
+        </div>
+        <div class="arch-client-box">
+          <h4>👤 Client 2</h4>
+          <p>Rank 2 · 15K samples</p>
+        </div>
+        <div class="arch-client-box">
+          <h4>👤 Client 3</h4>
+          <p>Rank 3 · 15K samples</p>
+        </div>
+        <div class="arch-client-box">
+          <h4>👤 Client 4</h4>
+          <p>Rank 4 · 15K samples</p>
+        </div>
+      </div>
+    </div>
+    <div class="arch-specs">
+      <div class="spec-item">
+        <h4>⚡ Algorithm — Weighted FedAvg</h4>
+        <p>Global model = weighted average of all client weights based on sample count. More data → more influence.</p>
+      </div>
+      <div class="spec-item">
+        <h4>🔒 Privacy — Differential Privacy</h4>
+        <p>Gaussian noise (σ=0.001) added to weights before sending. Prevents model inversion attacks.</p>
+      </div>
+      <div class="spec-item">
+        <h4>📊 Data — Non-IID Split</h4>
+        <p>Each client gets 2 MNIST shards — skewed class distribution. Simulates real-world heterogeneous data.</p>
+      </div>
+      <div class="spec-item">
+        <h4>🔄 Rounds — 3 Federation Rounds</h4>
+        <p>Each round: broadcast → local train → collect weights → aggregate → evaluate globally.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 5: DATASET ════════════════════════════════════════════ -->
+<div class="slide" id="s5">
+  <span class="tag tag-orange" style="margin-bottom:16px">Dataset</span>
+  <h2>MNIST — Graphical Image Data</h2>
+  <p>Handwritten digit images — purely graphical data (28×28 pixels). Chosen as per requirement: no tabular data.</p>
+  <div class="dataset-grid">
+    <div class="dataset-info">
+      <div class="dataset-stat">
+        <div class="dataset-stat-val">70,000</div>
+        <div class="dataset-stat-label">Total Images</div>
+      </div>
+      <div class="dataset-stat">
+        <div class="dataset-stat-val">28×28</div>
+        <div class="dataset-stat-label">Pixels per Image</div>
+      </div>
+      <div class="dataset-stat">
+        <div class="dataset-stat-val">10</div>
+        <div class="dataset-stat-label">Classes (Digits 0–9)</div>
+      </div>
+      <div class="dataset-stat">
+        <div class="dataset-stat-val" style="color:#34d399">Non-IID</div>
+        <div class="dataset-stat-label">Split Strategy</div>
+      </div>
+    </div>
+    <div class="result-img-card">
+      <h4 style="padding:14px 18px 10px;font-size:14px">Non-IID Data Distribution per Client</h4>
+      <img src="results/06_dist.png" alt="Data Distribution"/>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 6: MODEL ══════════════════════════════════════════════ -->
+<div class="slide" id="s6">
+  <span class="tag tag-purple" style="margin-bottom:16px">Model Architecture</span>
+  <h2>CNN — Convolutional Neural Network</h2>
+  <p>Lightweight CNN designed for image classification — perfect fit for MNIST graphical data.</p>
+  <div class="model-grid">
+    <div class="model-layers">
+      <div class="layer layer-input">
+        <div class="layer-icon">🖼️</div>
+        <div class="layer-info">
+          <h4 style="color:#4f9cf9">Input Layer</h4>
+          <p>28×28×1 grayscale image</p>
+        </div>
+      </div>
+      <div class="layer layer-conv">
+        <div class="layer-icon">🔍</div>
+        <div class="layer-info">
+          <h4 style="color:#a78bfa">Conv2D (32 filters, 3×3) + ReLU</h4>
+          <p>Detects edges and basic features</p>
+        </div>
+      </div>
+      <div class="layer layer-conv">
+        <div class="layer-icon">🔎</div>
+        <div class="layer-info">
+          <h4 style="color:#a78bfa">Conv2D (64 filters, 3×3) + ReLU</h4>
+          <p>Detects complex curves and shapes</p>
+        </div>
+      </div>
+      <div class="layer layer-pool">
+        <div class="layer-icon">📉</div>
+        <div class="layer-info">
+          <h4 style="color:#fb923c">MaxPooling (2×2) + Dropout 25%</h4>
+          <p>Reduces dimensions, prevents overfitting</p>
+        </div>
+      </div>
+      <div class="layer layer-fc">
+        <div class="layer-icon">🧠</div>
+        <div class="layer-info">
+          <h4 style="color:#34d399">Fully Connected (128 neurons) + Dropout 50%</h4>
+          <p>Learns high-level representations</p>
+        </div>
+      </div>
+      <div class="layer layer-out">
+        <div class="layer-icon">🎯</div>
+        <div class="layer-info">
+          <h4 style="color:#f87171">Output Layer (10 neurons)</h4>
+          <p>Predicts digit 0–9</p>
+        </div>
+      </div>
+    </div>
+    <div class="model-why">
+      <div class="why-item">
+        <h4 style="color:#4f9cf9">Why CNN for MNIST?</h4>
+        <p>MNIST is image data — CNN extracts spatial features (edges, curves) through convolutional filters. Fully connected layers cannot capture spatial relationships.</p>
+      </div>
+      <div class="why-item">
+        <h4 style="color:#34d399">Why Lightweight CNN?</h4>
+        <p>Federated learning runs on multiple machines simultaneously. Heavy models would slow down each round significantly on CPU-only machines.</p>
+      </div>
+      <div class="why-item">
+        <h4 style="color:#fb923c">Training per Client</h4>
+        <p>SGD optimizer · LR=0.01 · Momentum=0.9 · 1 local epoch per round · Cross-entropy loss function</p>
+      </div>
+      <div class="why-item">
+        <h4 style="color:#a78bfa">Parameters Shared via MPI</h4>
+        <p>~25MB of model weights transmitted each round. DP noise applied before transmission to protect local data.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 7: MPI ════════════════════════════════════════════════ -->
+<div class="slide" id="s7">
+  <span class="tag tag-blue" style="margin-bottom:16px">Communication Layer</span>
+  <h2>Why MPI? — Message Passing Interface</h2>
+  <p>MPI is the industry standard for distributed computing — used in supercomputers and research clusters worldwide.</p>
+  <div class="mpi-grid">
+    <div class="mpi-calls">
+      <div class="mpi-call">
+        <span class="mpi-call-code">comm.bcast()</span>
+        <div class="mpi-call-desc">
+          <h4>Broadcast</h4>
+          <p>Server sends global weights to ALL clients simultaneously in one call</p>
+        </div>
+      </div>
+      <div class="mpi-call">
+        <span class="mpi-call-code">comm.send()</span>
+        <div class="mpi-call-desc">
+          <h4>Point-to-Point Send</h4>
+          <p>Each client sends its trained weights directly to server (Rank 0)</p>
+        </div>
+      </div>
+      <div class="mpi-call">
+        <span class="mpi-call-code">comm.recv()</span>
+        <div class="mpi-call-desc">
+          <h4>Point-to-Point Receive</h4>
+          <p>Server receives weights from each specific client by rank</p>
+        </div>
+      </div>
+      <div class="mpi-call">
+        <span class="mpi-call-code">comm.Get_rank()</span>
+        <div class="mpi-call-desc">
+          <h4>Process Identity</h4>
+          <p>Each process knows its rank — Rank 0 = Server, others = Clients</p>
+        </div>
+      </div>
+      <div class="mpi-call">
+        <span class="mpi-call-code">mpiexec -n 5</span>
+        <div class="mpi-call-desc">
+          <h4>Launch Command</h4>
+          <p>Spawns 5 processes — works on single or multiple machines</p>
+        </div>
+      </div>
+    </div>
+    <div class="mpi-why">
+      <div class="mpi-why-item">
+        <div class="mpi-why-icon">⚡</div>
+        <div class="mpi-why-text">
+          <h4>Low Latency</h4>
+          <p>Direct process-to-process communication — no HTTP overhead, no REST API delays</p>
+        </div>
+      </div>
+      <div class="mpi-why-item">
+        <div class="mpi-why-icon">🌐</div>
+        <div class="mpi-why-text">
+          <h4>Multi-Machine Support</h4>
+          <p>Same code runs on 1 machine or 100 machines — just change the machinefile</p>
+        </div>
+      </div>
+      <div class="mpi-why-item">
+        <div class="mpi-why-icon">🏆</div>
+        <div class="mpi-why-text">
+          <h4>Industry Standard</h4>
+          <p>Used in TOP500 supercomputers, CERN, NASA, ML research clusters globally</p>
+        </div>
+      </div>
+      <div class="mpi-why-item">
+        <div class="mpi-why-icon">📦</div>
+        <div class="mpi-why-text">
+          <h4>Serialization</h4>
+          <p>Python pickle serializes NumPy weight arrays automatically — zero extra code needed</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 8: RESULTS 1 ══════════════════════════════════════════ -->
+<div class="slide" id="s8">
+  <span class="tag tag-green" style="margin-bottom:16px">Results</span>
+  <h2>Training Performance</h2>
+  <p>Global model converges across 3 federation rounds. Client accuracy consistently high (98–99%) due to local data fit.</p>
+  <div class="results-grid">
+    <div class="result-img-card">
+      <h4>Global Accuracy &amp; Loss</h4>
+      <img src="results/01_global_performance.png" alt="Global Performance"/>
+    </div>
+    <div class="result-img-card">
+      <h4>Per-Client vs Global Accuracy</h4>
+      <img src="results/02_client_vs_global.png" alt="Client vs Global"/>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 9: RESULTS 2 ══════════════════════════════════════════ -->
+<div class="slide" id="s9">
+  <span class="tag tag-green" style="margin-bottom:16px">Results</span>
+  <h2>Detailed Analysis</h2>
+  <div class="kpi-row">
+    <div class="kpi-box">
+      <div class="kpi-val">89.9%</div>
+      <div class="kpi-lbl">Peak Global Acc</div>
+    </div>
+    <div class="kpi-box">
+      <div class="kpi-val" style="color:#34d399">99.4%</div>
+      <div class="kpi-lbl">Best Client Acc</div>
+    </div>
+    <div class="kpi-box">
+      <div class="kpi-val" style="color:#a78bfa">3</div>
+      <div class="kpi-lbl">Rounds</div>
+    </div>
+    <div class="kpi-box">
+      <div class="kpi-val" style="color:#fb923c">~96s</div>
+      <div class="kpi-lbl">Per Round</div>
+    </div>
+    <div class="kpi-box">
+      <div class="kpi-val" style="color:#f87171">24.8MB</div>
+      <div class="kpi-lbl">Comm/Round</div>
+    </div>
+  </div>
+  <div class="results3-grid" style="margin-top:16px">
+    <div class="result-img-card">
+      <h4 style="padding:10px 14px 8px;font-size:12px">Client Accuracy Heatmap</h4>
+      <img src="results/03_heatmap.png" alt="Heatmap"/>
+    </div>
+    <div class="result-img-card">
+      <h4 style="padding:10px 14px 8px;font-size:12px">Communication Overhead</h4>
+      <img src="results/04_comm.png" alt="Communication"/>
+    </div>
+    <div class="result-img-card">
+      <h4 style="padding:10px 14px 8px;font-size:12px">Round Duration</h4>
+      <img src="results/05_times.png" alt="Round Times"/>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 10: CONCLUSION ════════════════════════════════════════ -->
+<div class="slide" id="s10">
+  <span class="tag tag-green" style="margin-bottom:16px">Conclusion</span>
+  <h2>Summary &amp; Key Takeaways</h2>
+  <div class="conclusion-grid">
+    <div class="conclusion-card c-green">
+      <h3>✅ What We Achieved</h3>
+      <ul class="conclusion-list">
+        <li>True distributed training via MPI (5 processes)</li>
+        <li>89.9% global accuracy on MNIST</li>
+        <li>Non-IID data split — realistic simulation</li>
+        <li>Differential Privacy on all weight transmissions</li>
+        <li>Weighted FedAvg aggregation</li>
+        <li>6 professional result visualizations</li>
+      </ul>
+    </div>
+    <div class="conclusion-card c-blue">
+      <h3>🚀 Real World Applications</h3>
+      <ul class="conclusion-list" style="--check-color:#4f9cf9">
+        <li>Hospitals — train on patient data privately</li>
+        <li>Banks — fraud detection without data sharing</li>
+        <li>Google Keyboard — learns your typing locally</li>
+        <li>Autonomous cars — fleet learning</li>
+        <li>IoT devices — edge intelligence</li>
+        <li>Multi-org research without data exposure</li>
+      </ul>
+    </div>
+  </div>
+  <div class="thankyou">
+    <h2>Thank You</h2>
+    <p>Federated Learning via MPI &nbsp;•&nbsp; PDC Lab &nbsp;•&nbsp; Python · PyTorch · mpi4py · Microsoft MPI</p>
+  </div>
+</div>
+
+</div><!-- /slides -->
+
+<!-- Navigation -->
+<div class="nav">
+  <button onclick="changeSlide(-1)">&#8592;</button>
+  <div class="dots" id="dots"></div>
+  <span id="slide-counter">1 / 10</span>
+  <button onclick="changeSlide(1)">&#8594;</button>
+  <button onclick="toggleFS()" title="Fullscreen">⛶</button>
+</div>
+<div class="slide-num" id="slide-num">1 / 10</div>
+
+<script>
+const slides = document.querySelectorAll('.slide');
+const total  = slides.length;
+let cur = 0;
+
+// Build dots
+const dotsEl = document.getElementById('dots');
+slides.forEach((_,i) => {
+  const d = document.createElement('div');
+  d.className = 'dot' + (i===0?' active':'');
+  d.onclick = ()=>goTo(i);
+  dotsEl.appendChild(d);
+});
+
+function goTo(n) {
+  slides[cur].classList.remove('active');
+  dotsEl.children[cur].classList.remove('active');
+  cur = (n + total) % total;
+  slides[cur].classList.add('active');
+  dotsEl.children[cur].classList.add('active');
+  document.getElementById('slide-counter').textContent = `${cur+1} / ${total}`;
+  document.getElementById('slide-num').textContent = `${cur+1} / ${total}`;
+}
+
+function changeSlide(dir) { goTo(cur + dir); }
+
+function toggleFS() {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+  else document.exitFullscreen();
+}
+
+// Keyboard navigation
+document.addEventListener('keydown', e => {
+  if (e.key==='ArrowRight'||e.key===' ') changeSlide(1);
+  if (e.key==='ArrowLeft')  changeSlide(-1);
+  if (e.key==='f'||e.key==='F') toggleFS();
+  if (e.key==='Escape' && document.fullscreenElement) document.exitFullscreen();
+});
+</script>
+</body>
+</html>
